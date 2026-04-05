@@ -1,0 +1,42 @@
+name: Publish to Notion
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'publish/**'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests python-frontmatter
+
+      - name: Get changed files in publish/
+        id: changed
+        run: |
+          FILES=$(git diff --name-only HEAD~1 HEAD -- 'publish/**' | tr '\n' ',' | sed 's/,$//')
+          echo "files=$FILES" >> $GITHUB_OUTPUT
+
+      - name: Push to Notion
+        if: steps.changed.outputs.files != ''
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+          CHANGED_FILES: ${{ steps.changed.outputs.files }}
+          GITHUB_REPO: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: python scripts/publish_to_notion.py

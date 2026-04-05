@@ -1,0 +1,8 @@
+# Private working files - never push
+private/
+
+# System
+.DS_Store
+
+# Claude
+.claude/
